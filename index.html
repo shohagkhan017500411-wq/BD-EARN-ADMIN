@@ -106,7 +106,7 @@ function showDashboard(role,name){
     document.getElementById("staffBox").classList.remove("hidden");
     document.getElementById("staffRole").disabled = false;
     document.getElementById("staffListTitle").textContent =
-      "সব Manager ও Supervisor";
+      
     createEndpoint = "/api/admin/staff";
     staffEndpoint = "/api/admin/staff";
     toggleEndpoint = "/api/admin/staff/";
@@ -118,7 +118,7 @@ function showDashboard(role,name){
     document.getElementById("staffRole").disabled = true;
     document.getElementById("staffListTitle").textContent =
       "আপনার Supervisor";
-    createEndpoint = "/api/staff/supervisors";
+"সব Manager, Supervisor ও Worker";    createEndpoint = "/api/staff/supervisors";
     staffEndpoint = "/api/staff/supervisors";
     toggleEndpoint = "/api/staff/supervisors/";
     loadStaff();
