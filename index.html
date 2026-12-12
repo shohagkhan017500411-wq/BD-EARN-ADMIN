@@ -233,9 +233,10 @@ async function loadStaff(){
       const details = document.createElement("div");
       details.className = "small";
       details.textContent =
-        (person.mobile || "") + " · " +
-        (person.role || "") + " · " +
-        (Number(person.active) === 1 ? "Active" : "Disabled");
+  "ID: " + (person.id || "") + " · " +
+  (person.mobile || "") + " · " +
+  (person.role || "") + " · " +
+  (Number(person.active) === 1 ? "Active" : "Disabled");
 
       const button = document.createElement("button");
       button.className =
