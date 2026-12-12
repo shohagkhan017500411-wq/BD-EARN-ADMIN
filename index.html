@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BD EARN ADMIN</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#f8fafc;font-family:Arial,sans-serif}
+header{padding:20px;background:#111c30;border-bottom:1px solid #263650}
+h1{margin:0;font-size:23px;color:#38bdf8}
+main{max-width:850px;margin:25px auto;padding:15px}
+.card{background:#142137;border:1px solid #2b3c56;border-radius:15px;padding:20px;margin-bottom:18px}
+h2{font-size:19px;margin-top:0}
+input,select{width:100%;padding:13px;margin:7px 0 13px;border:1px solid #3a4c67;border-radius:9px;background:#0b1628;color:white;font-size:15px}
+button{border:0;border-radius:9px;padding:12px 16px;background:#0284c7;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.secondary{background:#334155}
+.danger{background:#dc2626}
+.hidden{display:none}
+.small{color:#a8b7ca;font-size:13px}
+.item{padding:13px 0;border-bottom:1px solid #334155}
+.item:last-child{border:0}
+.tag{color:#38bdf8;font-weight:bold}
+#message{padding:10px;color:#fbbf24}
+</style>
+</head>
+<body>
+<header>
+  <h1>BD EARN ADMIN</h1>
+  <div class="small">Staff Management System</div>
+</header>
+
+<main>
+  <div id="loginPage">
+    <div class="card">
+      <h2>Admin Login</h2>
+      <p class="small">অনুমোদিত Admin Gmail দিয়ে প্রবেশ করুন।</p>
+      <div id="googleButton"></div>
+    </div>
+
+    <div class="card">
+      <h2>Manager / Supervisor Login</h2>
+      <input id="mobile" placeholder="মোবাইল নম্বর" inputmode="tel">
+      <input id="password" type="password" placeholder="পাসওয়ার্ড">
+      <button onclick="staffLogin()">Login</button>
+    </div>
+  </div>
+
+  <div id="dashboard" class="hidden">
+    <div class="card">
+      <h2 id="welcome">Dashboard</h2>
+      <div id="roleInfo" class="small"></div>
+      <button class="secondary" onclick="logout()">Logout</button>
+    </div>
+
+    <div id="createBox" class="card hidden">
+      <h2 id="createTitle">নতুন Staff তৈরি করুন</h2>
+      <input id="staffName" placeholder="নাম">
+      <input id="staffMobile" placeholder="মোবাইল নম্বর" inputmode="tel">
+      <input id="staffPassword" type="password" placeholder="পাসওয়ার্ড">
+      <select id="staffRole">
+        <option value="manager">Manager</option>
+        <option value="supervisor">Supervisor</option>
+      </select>
+      <button onclick="createStaff()">তৈরি করুন</button>
+    </div>
+
+    <div id="staffBox" class="card hidden">
+      <h2 id="staffListTitle">Staff List</h2>
+      <div id="staffList">লোড হচ্ছে...</div>
+    </div>
+  </div>
+
+  <div id="message"></div>
+</main>
+
+<script>
+const API = "https://bd-earn-api.shohagkhan017500411.workers.dev";
+const GOOGLE_CLIENT_ID =
+"106650467176-n8e0lejrg161fd8mvhmgon1d5iu1ce85.apps.googleusercontent.com";
+
+let token = "";
+let currentRole = "";
+let staffEndpoint = "";
+let createEndpoint = "";
+let toggleEndpoint = "";
+
+function message(text){
+  document.getElementById("message").textContent = text;
+}
+
+function showDashboard(role,name){
+  currentRole = role;
+  document.getElementById("loginPage").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("welcome").textContent =
+    name || role.toUpperCase();
+  document.getElementById("roleInfo").textContent =
+    "আপনার পদ: " + role.toUpperCase();
+
+  if(role === "admin"){
+    document.getElementById("createBox").classList.remove("hidden");
+    document.getElementById("staffBox").classList.remove("hidden");
+    document.getElementById("staffRole").disabled = false;
+    document.getElementById("staffListTitle").textContent =
+      "সব Manager ও Supervisor";
+    createEndpoint = "/api/admin/staff";
+    staffEndpoint = "/api/admin/staff";
+    toggleEndpoint = "/api/admin/staff/";
+    loadStaff();
+  }else if(role === "manager"){
+    document.getElementById("createBox").classList.remove("hidden");
+    document.getElementById("staffBox").classList.remove("hidden");
+    document.getElementById("staffRole").value = "supervisor";
+    document.getElementById("staffRole").disabled = true;
+    document.getElementById("staffListTitle").textContent =
+      "আপনার Supervisor";
+    createEndpoint = "/api/staff/supervisors";
+    staffEndpoint = "/api/staff/supervisors";
+    toggleEndpoint = "/api/staff/supervisors/";
+    loadStaff();
+  }else{
+    document.getElementById("createBox").classList.add("hidden");
+    document.getElementById("staffBox").classList.add("hidden");
+  }
+}
+
+async function request(path,method="GET",data=null){
+  const headers = {"Content-Type":"application/json"};
+  if(token) headers.Authorization = "Bearer " + token;
+
+  const response = await fetch(API + path,{
+    method,
+    headers,
+    body:data ? JSON.stringify(data) : null
+  });
+
+  const result = await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(result.error || result.message || "Request failed");
+  return result;
+}
+
+async function adminLogin(response){
+  try{
+    message("Admin লগইন হচ্ছে...");
+    const result = await request("/api/admin/login","POST",{
+      credential: response.credential
+    });
+    token = result.token;
+    showDashboard("admin","BD EARN ADMIN");
+    message("Admin Login সফল হয়েছে");
+  }catch(error){
+    message("Admin Login ব্যর্থ: " + error.message);
+  }
+}
+
+async function staffLogin(){
+  const mobile = document.getElementById("mobile").value.trim();
+  const password = document.getElementById("password").value;
+
+  if(!mobile || !password){
+    message("মোবাইল নম্বর ও পাসওয়ার্ড দিন");
+    return;
+  }
+
+  try{
+    message("লগইন হচ্ছে...");
+    const result = await request("/api/staff/login","POST",{
+      mobile,password
+    });
+    token = result.token;
+    const role = result.role;
+    showDashboard(role,result.name || role);
+    message("Login সফল হয়েছে");
+  }catch(error){
+    message("Login ব্যর্থ: " + error.message);
+  }
+}
+
+async function createStaff(){
+  const name = document.getElementById("staffName").value.trim();
+  const mobile = document.getElementById("staffMobile").value.trim();
+  const password = document.getElementById("staffPassword").value;
+  const role = document.getElementById("staffRole").value;
+
+  if(!name || !mobile || !password){
+    message("সব তথ্য পূরণ করুন");
+    return;
+  }
+  if(password.length < 6){
+    message("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে");
+    return;
+  }
+
+  try{
+    await request(createEndpoint,"POST",{name,mobile,password,role});
+    message("নতুন " + role + " তৈরি হয়েছে");
+    document.getElementById("staffName").value = "";
+    document.getElementById("staffMobile").value = "";
+    document.getElementById("staffPassword").value = "";
+    loadStaff();
+  }catch(error){
+    message("তৈরি করা যায়নি: " + error.message);
+  }
+}
+
+async function loadStaff(){
+  const list = document.getElementById("staffList");
+  list.textContent = "লোড হচ্ছে...";
+
+  try{
+    const result = await request(staffEndpoint);
+    const staff = result.staff || result.users || result.data || [];
+
+    if(!staff.length){
+      list.textContent = "এখনো কোনো Staff তৈরি করা হয়নি।";
+      return;
+    }
+
+    list.innerHTML = "";
+    staff.forEach(person=>{
+      const item = document.createElement("div");
+      item.className = "item";
+
+      const title = document.createElement("div");
+      const strong = document.createElement("strong");
+      strong.textContent = person.name || "Staff";
+      title.appendChild(strong);
+
+      const details = document.createElement("div");
+      details.className = "small";
+      details.textContent =
+        (person.mobile || "") + " · " +
+        (person.role || "") + " · " +
+        (Number(person.active) === 1 ? "Active" : "Disabled");
+
+      const button = document.createElement("button");
+      button.className =
+        Number(person.active) === 1 ? "danger" : "secondary";
+      button.textContent =
+        Number(person.active) === 1 ? "Disable" : "Enable";
+      button.style.marginTop = "9px";
+      button.onclick = ()=>toggleStaff(person.id,Number(person.active) !== 1);
+
+      item.append(title,details,button);
+      list.appendChild(item);
+    });
+  }catch(error){
+    list.textContent = "তথ্য আনা যায়নি: " + error.message;
+  }
+}
+
+async function toggleStaff(id,enable){
+  if(!id) return;
+  try{
+    await request(toggleEndpoint + encodeURIComponent(id),"POST",{
+      active: enable
+    });
+    message("Staff status পরিবর্তন হয়েছে");
+    loadStaff();
+  }catch(error){
+    message("পরিবর্তন করা যায়নি: " + error.message);
+  }
+}
+
+async function logout(){
+  try{
+    await request(currentRole === "admin" ?
+      "/api/admin/logout" : "/api/staff/logout","POST",{});
+  }catch(e){}
+  token = "";
+  currentRole = "";
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("loginPage").classList.remove("hidden");
+  document.getElementById("mobile").value = "";
+  document.getElementById("password").value = "";
+  message("Logout হয়েছে");
+}
+
+window.onload = function(){
+  if(window.google && google.accounts && google.accounts.id){
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: adminLogin
+    });
+    google.accounts.id.renderButton(
+      document.getElementById("googleButton"),
+      {theme:"filled_blue",size:"large",text:"signin_with",shape:"rectangular"}
+    );
+  }else{
+    setTimeout(()=>{
+      if(window.google && google.accounts && google.accounts.id){
+        window.onload();
+      }
+    },1000);
+  }
+};
+</script>
+</body>
+  </html>
