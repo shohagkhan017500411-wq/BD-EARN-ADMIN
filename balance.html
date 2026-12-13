@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BD EARN - Balance Check</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#0b1220;color:#f8fafc;font-family:Arial,sans-serif}
+.container{max-width:550px;margin:auto}
+.card{background:#142137;border:1px solid #2b3c56;border-radius:16px;padding:22px;margin-top:18px}
+button{border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:bold;cursor:pointer}
+.back{background:#334155;color:white}
+.primary{width:100%;margin-top:18px;background:#0284c7;color:white}
+input{width:100%;padding:14px;border:1px solid #3a4c67;border-radius:10px;background:#0b1628;color:white;font-size:17px;margin-top:9px}
+label{font-weight:bold}
+.small{color:#a8b7ca;font-size:13px}
+.result{margin-top:20px;padding:17px;background:#0b1628;border-radius:12px;display:none}
+.balance{font-size:34px;font-weight:bold;color:#38bdf8;margin:8px 0}
+#message{margin-top:14px;color:#fbbf24}
+</style>
+</head>
+<body>
+<div class="container">
+<button class="back" onclick="location.href='index.html'">← Back</button>
+
+<div class="card">
+<h2>💰 Balance Check</h2>
+<p class="small">Worker-এর ৭ সংখ্যার UID লিখুন।</p>
+
+<label>Worker UID</label>
+<input id="uid" inputmode="numeric" maxlength="7"
+placeholder="Enter 7-digit Worker UID">
+
+<button class="primary" id="checkBtn" onclick="checkBalance()">
+CHECK BALANCE
+</button>
+
+<div id="message"></div>
+
+<div class="result" id="result">
+<h3>Worker Information</h3>
+<p>Name: <strong id="workerName"></strong></p>
+<p>UID: <strong id="workerUID"></strong></p>
+<p>Status: <strong id="workerStatus"></strong></p>
+<hr style="border-color:#334155">
+<div class="small">Available Balance</div>
+<div class="balance" id="balance">৳0</div>
+</div>
+</div>
+</div>
+
+<script>
+const API="https://bd-earn-api.shohagkhan017500411.workers.dev";
+const token=sessionStorage.getItem("bdEarnAdminToken");
+
+async function checkBalance(){
+ const uid=document.getElementById("uid").value.trim();
+ const btn=document.getElementById("checkBtn");
+ const msg=document.getElementById("message");
+ const result=document.getElementById("result");
+
+ result.style.display="none";
+ msg.textContent="";
+
+ if(!token){
+  msg.textContent="Admin Login পাওয়া যায়নি। আবার Login করুন।";
+  return;
+ }
+
+ if(!/^[0-9]{7}$/.test(uid)){
+  msg.textContent="সঠিক ৭ সংখ্যার Worker UID দিন।";
+  return;
+ }
+
+ btn.disabled=true;
+ btn.textContent="Checking...";
+
+ try{
+  const response=await fetch(API+"/api/admin/balance?uid="+encodeURIComponent(uid),{
+   headers:{"Authorization":"Bearer "+token}
+  });
+
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Balance পাওয়া যায়নি");
+
+  document.getElementById("workerName").textContent=data.worker.name;
+  document.getElementById("workerUID").textContent=data.worker.uid;
+  document.getElementById("workerStatus").textContent=
+   data.worker.active?"Active":"Disabled";
+  document.getElementById("balance").textContent=
+   "৳"+Number(data.balance||0).toLocaleString("en-BD");
+
+  result.style.display="block";
+ }catch(error){
+  msg.textContent="Error: "+error.message;
+ }finally{
+  btn.disabled=false;
+  btn.textContent="CHECK BALANCE";
+ }
+}
+</script>
+</body>
+  </html>
