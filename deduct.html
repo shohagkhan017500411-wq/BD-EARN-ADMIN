@@ -1,0 +1,170 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BD EARN - Balance Deduct</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#0b1220;color:#f8fafc;font-family:Arial,sans-serif}
+.container{max-width:600px;margin:auto}
+.card{background:#142137;border:1px solid #2b3c56;border-radius:16px;padding:22px;margin-top:18px}
+button{border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:bold;cursor:pointer}
+.back{background:#334155;color:white}
+.primary{width:100%;margin-top:18px;background:#dc2626;color:white}
+.secondary{background:#334155;color:white}
+input{width:100%;padding:14px;border:1px solid #3a4c67;border-radius:10px;background:#0b1628;color:white;font-size:17px;margin-top:9px}
+label{display:block;margin-top:17px;font-weight:bold}
+.small{color:#a8b7ca;font-size:13px;margin-top:6px}
+#message{margin-top:14px;color:#fbbf24}
+.result{display:none;margin-top:16px;padding:15px;background:#0b1628;border-radius:12px}
+.item{padding:13px 0;border-bottom:1px solid #334155}
+.muted{color:#a8b7ca;font-size:13px;margin-top:5px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<button class="back" onclick="location.href='index.html'">← Back</button>
+
+<div class="card">
+<h2>➖ Balance Deduct</h2>
+<p class="small">Worker-এর অ্যাকাউন্ট থেকে টাকা কাটতে UID ও পরিমাণ লিখুন।</p>
+
+<label>Worker UID</label>
+<input id="uid" inputmode="numeric" maxlength="7"
+placeholder="Enter 7-digit Worker UID">
+
+<label>Amount (৳)</label>
+<input id="amount" type="number" min="1" max="1000000"
+placeholder="Enter Amount">
+
+<button class="primary" id="confirmBtn" onclick="confirmDeduction()">
+CONFIRM DEDUCTION
+</button>
+
+<div id="message"></div>
+
+<div class="result" id="result">
+<div class="small">New Available Balance</div>
+<h1 id="newBalance">৳0</h1>
+<p>Worker: <strong id="workerName"></strong></p>
+<p>UID: <strong id="workerUID"></strong></p>
+</div>
+</div>
+
+<div class="card">
+<h2>Deduction History</h2>
+<button class="secondary" onclick="loadHistory()">Refresh</button>
+<div id="history" style="margin-top:15px">Loading...</div>
+</div>
+
+</div>
+
+<script>
+const API="https://bd-earn-api.shohagkhan017500411.workers.dev";
+const token=sessionStorage.getItem("bdEarnAdminToken");
+
+async function request(path,method="GET",data=null){
+  if(!token) throw new Error("Admin login token পাওয়া যায়নি। Admin Panel থেকে আবার খুলুন।");
+
+  const response=await fetch(API+path,{
+    method,
+    headers:{
+      "Content-Type":"application/json",
+      "Authorization":"Bearer "+token
+    },
+    body:data?JSON.stringify(data):null
+  });
+
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(result.error||result.message||"Request failed");
+  return result;
+}
+
+function safe(value){
+  const div=document.createElement("div");
+  div.textContent=String(value??"");
+  return div.innerHTML;
+}
+
+async function confirmDeduction(){
+  const uid=document.getElementById("uid").value.trim();
+  const amount=Number(document.getElementById("amount").value);
+  const btn=document.getElementById("confirmBtn");
+  const message=document.getElementById("message");
+
+  message.textContent="";
+  document.getElementById("result").style.display="none";
+
+  if(!/^[0-9]{7}$/.test(uid)){
+    message.textContent="সঠিক ৭ সংখ্যার Worker UID দিন।";
+    return;
+  }
+
+  if(!Number.isSafeInteger(amount)||amount<1||amount>1000000){
+    message.textContent="সঠিক টাকার পরিমাণ লিখুন।";
+    return;
+  }
+
+  if(!confirm("Worker UID "+uid+" থেকে ৳"+amount+" কাটবেন?")){
+    return;
+  }
+
+  btn.disabled=true;
+  btn.textContent="Processing...";
+
+  try{
+    const data=await request("/api/admin/deductions","POST",{uid,amount});
+
+    document.getElementById("workerName").textContent=data.deduction.name;
+    document.getElementById("workerUID").textContent=data.deduction.uid;
+    document.getElementById("newBalance").textContent=
+      "৳"+Number(data.deduction.balance).toLocaleString("en-BD");
+
+    document.getElementById("result").style.display="block";
+    message.textContent="৳"+amount+" সফলভাবে কাটা হয়েছে।";
+
+    document.getElementById("uid").value="";
+    document.getElementById("amount").value="";
+
+    await loadHistory();
+  }catch(error){
+    message.textContent="Failed: "+error.message;
+  }finally{
+    btn.disabled=false;
+    btn.textContent="CONFIRM DEDUCTION";
+  }
+}
+
+async function loadHistory(){
+  const box=document.getElementById("history");
+  box.textContent="Loading...";
+
+  try{
+    const data=await request("/api/admin/deductions");
+    const rows=data.deductions||[];
+
+    if(!rows.length){
+      box.textContent="No deduction history yet.";
+      return;
+    }
+
+    box.innerHTML=rows.map(item=>`
+      <div class="item">
+        <strong>${safe(item.worker_name||"Worker")}</strong>
+        <div class="muted">UID: ${safe(item.uid)}</div>
+        <div><strong style="color:#f87171">−৳${safe(item.amount)}</strong></div>
+        <div class="muted">${safe(item.created_at||"")}</div>
+      </div>
+    `).join("");
+  }catch(error){
+    box.textContent="History loading failed: "+error.message;
+  }
+}
+
+loadHistory();
+</script>
+</body>
+</html>
