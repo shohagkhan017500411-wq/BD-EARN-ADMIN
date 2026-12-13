@@ -295,6 +295,87 @@ if(name === "Withdraw Requests"){
   });
 }
 
+  function escapeWithdrawText(value){
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+async function loadWithdrawals(){
+  const list = document.getElementById("withdrawList");
+  if(!list) return;
+
+  list.innerHTML = "Loading...";
+
+  try{
+    const result = await request("/api/admin/withdrawals");
+    const rows = Array.isArray(result)
+      ? result
+      : (result.withdrawals || result.data || []);
+
+    if(!rows.length){
+      list.innerHTML = "কোনো Withdraw Request নেই।";
+      return;
+    }
+
+    list.innerHTML = rows.map(item => {
+      const id = escapeWithdrawText(item.id);
+      const status = escapeWithdrawText(item.status);
+      const name = escapeWithdrawText(
+        item.staff_name || item.worker_name || item.name || "Worker"
+      );
+
+      return `
+        <div class="card">
+          <h3>${name}</h3>
+          <p>Method: ${escapeWithdrawText(item.payment_method)}</p>
+          <p>Account: ${escapeWithdrawText(item.account_number)}</p>
+          <p>Amount: ৳${escapeWithdrawText(item.amount)}</p>
+          <p>Status: ${status}</p>
+
+          ${item.status === "pending" ? `
+            <button onclick="reviewWithdrawal('${id}','approved')">
+              Approve
+            </button>
+            <button class="secondary"
+              onclick="reviewWithdrawal('${id}','rejected')">
+              Reject
+            </button>
+          ` : ""}
+        </div>
+      `;
+    }).join("");
+
+  }catch(error){
+    list.innerHTML = "Error: " + escapeWithdrawText(error.message);
+  }
+}
+
+async function reviewWithdrawal(id,status){
+  const action = status === "approved" ? "Approve" : "Reject";
+
+  if(!confirm("আপনি কি এই Request টি " + action + " করতে চান?")){
+    return;
+  }
+
+  try{
+    await request(
+      "/api/admin/withdrawals/" + encodeURIComponent(id),
+      "POST",
+      {status:status}
+    );
+
+    alert("Request Status Updated");
+    await loadWithdrawals();
+
+  }catch(error){
+    alert("Error: " + error.message);
+  }
+        }
 function closeModule(){
   document.getElementById("moduleArea").classList.add("hidden");
   document.getElementById("staffArea").classList.add("hidden");
