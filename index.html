@@ -444,6 +444,15 @@ function openBalanceCheck(){
 
   sessionStorage.setItem("bdEarnAdminToken", token);
   window.location.href = "balance.html";
+  } 
+  function openBalanceDeduct(){
+  if(currentRole !== "admin"){
+    alert("Only Admin can access Balance Deduct");
+    return;
+  }
+
+  sessionStorage.setItem("bdEarnAdminToken", token);
+  window.location.href = "deduct.html";
   }
 async function adminLogin(response){
   try{
