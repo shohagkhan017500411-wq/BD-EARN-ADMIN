@@ -566,7 +566,11 @@ if(person.role === "worker"){
         person.id,Number(person.active) !== 1
       );
 
-      item.append(title,details,button);
+      item.append(title,details);
+if(groupSelect){
+  item.append(groupLabel,groupSelect);
+}
+item.append(button);
       list.appendChild(item);
     });
   }catch(error){
