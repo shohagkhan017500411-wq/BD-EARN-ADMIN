@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BD EARN - Payment Management</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  padding:20px;
+  background:#f3f6fb;
+  font-family:Arial,sans-serif;
+  color:#172033;
+}
+.container{max-width:600px;margin:auto}
+.card{
+  background:white;
+  padding:22px;
+  border-radius:16px;
+  margin-bottom:18px;
+  box-shadow:0 4px 18px #0000000b;
+}
+h2{margin-top:0}
+label{display:block;margin:16px 0 7px;font-weight:bold}
+input{
+  width:100%;
+  padding:14px;
+  border:1px solid #d7deea;
+  border-radius:10px;
+  font-size:16px;
+}
+button{
+  border:0;
+  border-radius:10px;
+  padding:14px;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.primary{
+  width:100%;
+  margin-top:20px;
+  background:#1769e0;
+  color:white;
+}
+.secondary{background:#e9eff9;color:#172033}
+.item{
+  padding:14px 0;
+  border-bottom:1px solid #edf0f5;
+}
+.small{font-size:13px;color:#697586;margin-top:6px}
+#message{margin:12px 0;color:#1769e0}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <button class="secondary" onclick="history.back()">← Back</button>
+
+  <div class="card" style="margin-top:18px">
+    <h2>🤷‍♀️ Payment Management</h2>
+
+    <label>Worker UID</label>
+    <input id="workerUID" inputmode="numeric" maxlength="7"
+      placeholder="Enter 7-digit Worker UID">
+
+    <label>Amount (৳)</label>
+    <input id="amount" type="number" min="1" max="1000000"
+      placeholder="Enter Amount">
+
+    <button class="primary" id="confirmBtn" onclick="confirmPayment()">
+      CONFIRM PAYMENT
+    </button>
+
+    <div id="message"></div>
+  </div>
+
+  <div class="card">
+    <h2>Payment History</h2>
+    <button class="secondary" onclick="loadHistory()">Refresh</button>
+    <div id="history" style="margin-top:15px">Loading...</div>
+  </div>
+
+</div>
+
+<script>
+const API="https://bd-earn-api.shohagkhan017500411.workers.dev";
+
+// Admin login token মূল প্যানেল থেকে sessionStorage-এ দিতে হবে।
+const token=sessionStorage.getItem("bdEarnAdminToken");
+
+async function request(path,method="GET",data=null){
+  if(!token) throw new Error("Admin login token পাওয়া যায়নি। মূল Admin প্যানেল থেকে Payment Management খুলুন।");
+
+  const response=await fetch(API+path,{
+    method,
+    headers:{
+      "Content-Type":"application/json",
+      "Authorization":"Bearer "+token
+    },
+    body:data?JSON.stringify(data):null
+  });
+
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(result.error||result.message||"Request failed");
+  return result;
+}
+
+function safe(value){
+  const div=document.createElement("div");
+  div.textContent=String(value??"");
+  return div.innerHTML;
+}
+
+async function confirmPayment(){
+  const uid=document.getElementById("workerUID").value.trim();
+  const amount=Number(document.getElementById("amount").value);
+  const btn=document.getElementById("confirmBtn");
+
+  if(!/^[0-9]{7}$/.test(uid)){
+    alert("Enter a valid 7-digit Worker UID");
+    return;
+  }
+
+  if(!Number.isSafeInteger(amount)||amount<1||amount>1000000){
+    alert("Enter a valid amount");
+    return;
+  }
+
+  if(!confirm("Add ৳"+amount+" to Worker UID "+uid+"?"))return;
+
+  btn.disabled=true;
+  btn.textContent="Processing...";
+
+  try{
+    const result=await request("/api/admin/payments","POST",{uid,amount});
+    document.getElementById("message").textContent=
+      "Payment successful! ৳"+result.payment.amount+" added.";
+    document.getElementById("workerUID").value="";
+    document.getElementById("amount").value="";
+    await loadHistory();
+  }catch(error){
+    alert("Payment failed: "+error.message);
+  }finally{
+    btn.disabled=false;
+    btn.textContent="CONFIRM PAYMENT";
+  }
+}
+
+async function loadHistory(){
+  const box=document.getElementById("history");
+  box.textContent="Loading...";
+
+  try{
+    const result=await request("/api/admin/payments");
+    const rows=result.payments||[];
+
+    if(!rows.length){
+      box.textContent="No payment history yet.";
+      return;
+    }
+
+    box.innerHTML=rows.map(item=>`
+      <div class="item">
+        <strong>${safe(item.worker_name||"Worker")}</strong>
+        <div class="small">UID: ${safe(item.uid)}</div>
+        <div><strong>৳${safe(item.amount)}</strong></div>
+        <div class="small">${safe(item.created_at||"")}</div>
+      </div>
+    `).join("");
+  }catch(error){
+    box.textContent="History loading failed: "+error.message;
+  }
+}
+
+loadHistory();
+</script>
+</body>
+    </html>
