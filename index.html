@@ -274,8 +274,19 @@ function openModule(name){
       "Reports & হিসাব":"Reports ও হিসাবের API সংযোগ প্রয়োজন।",
       "Settings":"Admin Settings পরিচালনার ব্যবস্থা এখানে যুক্ত হবে।"
     };
-
-    content.textContent = descriptions[name] || "এই অংশ প্রস্তুত করা হচ্ছে।";
+if(name === "Withdraw Requests"){
+  if(currentRole !== "admin"){
+    content.textContent = "শুধু Admin এই অংশ দেখতে পারবেন।";
+  }else{
+    content.innerHTML = `
+      <button onclick="loadWithdrawals()">Refresh</button>
+      <div id="withdrawList">Loading...</div>
+    `;
+    loadWithdrawals();
+  }
+}else{
+  content.textContent = descriptions[name] || "এই অংশ প্রস্তুত করা হচ্ছে।";
+}
   }
 
   document.getElementById("moduleArea").scrollIntoView({
