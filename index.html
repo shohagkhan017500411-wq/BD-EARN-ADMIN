@@ -400,6 +400,15 @@ function showDashboard(role,name){
   }
 }
 
+  function openPaymentManagement(){
+  if(currentRole !== "admin"){
+    alert("Only Admin can access Payment Management");
+    return;
+  }
+
+  sessionStorage.setItem("bdEarnAdminToken", token);
+  window.location.href = "payment.html";
+  }
 async function request(path,method="GET",data=null){
   const headers = {"Content-Type":"application/json"};
   if(token) headers.Authorization = "Bearer " + token;
