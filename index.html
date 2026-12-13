@@ -528,9 +528,6 @@ async function loadStaff(){
 let groupSelect = null;
 
 if(person.role === "worker"){
-  groupLabel = document.createElement("div");
-  groupLabel.textContent = "Worker Group";
-  groupLabel.className = "small";
 
   groupSelect = document.createElement("select");
   groupSelect.innerHTML = `
