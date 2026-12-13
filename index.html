@@ -525,7 +525,8 @@ async function loadStaff(){
         (person.role || "") + " · " +
         (Number(person.active) === 1 ? "Active" : "Disabled");
 
-      let groupSelect = null;
+      let groupLabel = null;
+let groupSelect = null;
 
 if(person.role === "worker"){
   groupLabel = document.createElement("div");
