@@ -525,6 +525,35 @@ async function loadStaff(){
         (person.role || "") + " · " +
         (Number(person.active) === 1 ? "Active" : "Disabled");
 
+      let groupSelect = null;
+
+if(person.role === "worker"){
+  const groupLabel = document.createElement("div");
+  groupLabel.textContent = "Worker Group";
+  groupLabel.className = "small";
+
+  groupSelect = document.createElement("select");
+  groupSelect.innerHTML = `
+    <option value="">Not Assigned</option>
+    <option value="A">Group A</option>
+    <option value="B">Group B</option>
+    <option value="C">Group C</option>
+  `;
+  groupSelect.value = person.worker_group || "";
+  groupSelect.onchange = async function(){
+    const oldValue = person.worker_group || "";
+    try{
+      await request("/api/admin/staff/"+encodeURIComponent(person.id)+"/group","POST",{
+        group:this.value
+      });
+      person.worker_group = this.value;
+      message("Worker Group আপডেট হয়েছে");
+    }catch(error){
+      this.value = oldValue;
+      message("Group পরিবর্তন হয়নি: "+error.message);
+    }
+  };
+}
       const button = document.createElement("button");
       button.className =
         Number(person.active) === 1 ? "danger" : "secondary";
