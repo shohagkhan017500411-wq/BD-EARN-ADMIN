@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,6 +14,7 @@ h1{margin:0;color:#38bdf8;font-size:21px}
 header p,.muted{color:#a8b7ca;font-size:13px}
 main{max-width:900px;margin:auto;padding:15px}
 button{border:0;border-radius:9px;padding:12px 16px;background:#0284c7;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
 .back{background:#334155;margin-bottom:15px}
 .hero,.card{background:#142137;border:1px solid #2b3c56;border-radius:15px;padding:17px;margin-bottom:14px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -20,6 +22,14 @@ button{border:0;border-radius:9px;padding:12px 16px;background:#0284c7;color:whi
 .ico{font-size:25px;display:block;margin-bottom:10px}
 .option span:last-child{font-size:14px;font-weight:bold}
 .status{display:inline-block;padding:5px 9px;border-radius:20px;background:#422006;color:#fbbf24;font-size:11px}
+label{display:block;margin:14px 0 7px;color:#cbd5e1;font-size:13px}
+input,select,textarea{width:100%;padding:13px;border-radius:8px;border:1px solid #34465d;background:#07111f;color:white;font-size:15px}
+textarea{min-height:75px;resize:vertical}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+.add{background:#087c59}
+.deduct{background:#a83242}
+.submit{width:100%;margin-top:15px}
+#result{margin-top:15px;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .notice{border-left:3px solid #f59e0b;padding:10px;background:#241e16;border-radius:7px;color:#fcd34d;font-size:12px;line-height:1.5;margin-top:14px}
 @media(max-width:360px){.grid{grid-template-columns:1fr}}
 </style>
@@ -29,43 +39,148 @@ button{border:0;border-radius:9px;padding:12px 16px;background:#0284c7;color:whi
 <h1>BD TRADING CONTROL</h1>
 <p>BD EARN ADMIN · TRADING FINANCE MANAGEMENT</p>
 </header>
+
 <main>
 <button class="back" onclick="location.href='index.html'">← Back to Admin Dashboard</button>
 
 <section class="hero">
 <h2>📈 Trading Control Panel</h2>
 <p class="muted">Manage BD Trading Finance</p>
-<span class="status">Backend connection required</span>
-<div class="notice">
-এই পেজের অপশনগুলো এখনো ইন্টারফেস মাত্র। বাস্তবে টাকা, User Balance, Deposit, Withdraw বা Trading পরিবর্তনের জন্য নিরাপদ Admin API সংযোগ প্রয়োজন।
-</div>
+<span class="status">ADMIN CONTROL</span>
 </section>
 
 <section class="grid">
 <button class="option" onclick="showInfo('Trading Dashboard')"><span class="ico">📊</span><span>Trading Dashboard</span></button>
 <button class="option" onclick="showInfo('User Accounts')"><span class="ico">👥</span><span>User Accounts</span></button>
 <button class="option" onclick="showInfo('Live / Demo Account Control')"><span class="ico">🎮</span><span>Live / Demo Account Control</span></button>
-<button class="option" onclick="showInfo('Deposit Management')"><span class="ico">💳</span><span>Deposit Management</span></button>
+<button class="option" onclick="openDeposit()"><span class="ico">💳</span><span>Deposit Management</span></button>
 <button class="option" onclick="showInfo('Withdraw Management')"><span class="ico">💸</span><span>Withdraw Management</span></button>
-<button class="option" onclick="showInfo('User Balance Control')"><span class="ico">💰</span><span>User Balance Control</span></button>
 <button class="option" onclick="showInfo('Trading Enable / Disable')"><span class="ico">🔒</span><span>Trading Enable / Disable</span></button>
 <button class="option" onclick="showInfo('Trading History')"><span class="ico">📜</span><span>Trading History</span></button>
 <button class="option" onclick="showInfo('Profit / Loss Report')"><span class="ico">📈</span><span>Profit / Loss Report</span></button>
 <button class="option" onclick="showInfo('Trading Settings')"><span class="ico">⚙️</span><span>Trading Settings</span></button>
 </section>
 
+<section class="card" id="depositBox" hidden>
+<h2>💳 Deposit Management</h2>
+<p class="muted">User Deposit / Balance Control · BDT</p>
+
+<form id="balanceForm">
+<label>Firebase UID</label>
+<input id="firebaseUid" required placeholder="Enter user's Firebase UID">
+
+<label>Deposit Amount (BDT)</label>
+<input id="amount" type="number" min="0.01" max="1000000" step="0.01" required placeholder="৳ Enter Amount">
+
+<label>Action</label>
+<div class="actions">
+<button type="button" class="add" onclick="selectAction('credit')">＋ Add Balance</button>
+<button type="button" class="deduct" onclick="selectAction('debit')">－ Deduct Balance</button>
+</div>
+<input type="hidden" id="type" value="credit">
+
+<label>Description</label>
+<textarea id="description" required placeholder="Enter reason for this adjustment"></textarea>
+
+<button class="submit" id="submitBtn" type="submit">CONFIRM BALANCE UPDATE</button>
+</form>
+
+<div id="result" class="muted"></div>
+<p class="notice">সতর্কতা: Firebase UID দিতে হবে, প্রোফাইলের ৭ সংখ্যার UID নয়। নিশ্চিত না হয়ে কোনো ব্যালেন্স পরিবর্তন করবেন না।</p>
+</section>
+
 <section class="card" id="infoBox" hidden>
 <h3 id="infoTitle"></h3>
-<p class="muted">এই মডিউলটি চালু করতে Trading Finance backend-এর Admin API যুক্ত করতে হবে।</p>
+<p class="muted">এই মডিউলটি এখনো চালু করা হয়নি।</p>
 </section>
 </main>
 
 <script>
-function showInfo(name){
-document.getElementById('infoTitle').textContent=name;
-document.getElementById('infoBox').hidden=false;
-document.getElementById('infoBox').scrollIntoView({behavior:'smooth'});
+const API_URL="https://pwmyasuhzqqggafddnwu.supabase.co/functions/v1/bdtf-wallet";
+const API_KEY="sb_publishable_ISi7FR-90M69mCiWfAy89Q_HOcxxeyA";
+
+function openDeposit(){
+document.getElementById("infoBox").hidden=true;
+document.getElementById("depositBox").hidden=false;
+document.getElementById("depositBox").scrollIntoView({behavior:"smooth"});
 }
+
+function selectAction(value){
+document.getElementById("type").value=value;
+document.getElementById("result").textContent=
+value==="credit"?"Add Balance selected":"Deduct Balance selected";
+}
+
+function showInfo(name){
+document.getElementById("depositBox").hidden=true;
+document.getElementById("infoTitle").textContent=name;
+document.getElementById("infoBox").hidden=false;
+document.getElementById("infoBox").scrollIntoView({behavior:"smooth"});
+}
+
+document.getElementById("balanceForm").addEventListener("submit",async function(e){
+e.preventDefault();
+
+const adminToken=sessionStorage.getItem("bdEarnAdminToken");
+const resultBox=document.getElementById("result");
+const submitBtn=document.getElementById("submitBtn");
+
+if(!adminToken){
+resultBox.textContent="Admin session not found. Please sign in again as Admin.";
+return;
+}
+
+const firebaseUid=document.getElementById("firebaseUid").value.trim();
+const amount=Number(document.getElementById("amount").value);
+const type=document.getElementById("type").value;
+const description=document.getElementById("description").value.trim();
+
+if(!firebaseUid||!Number.isFinite(amount)||amount<=0||amount>1000000||!description){
+resultBox.textContent="Please enter valid information.";
+return;
+}
+
+const actionName=type==="credit"?"Add":"Deduct";
+if(!confirm(actionName+" ৳"+amount+" for this user?"))return;
+
+submitBtn.disabled=true;
+submitBtn.textContent="PLEASE WAIT...";
+resultBox.textContent="Processing...";
+
+try{
+const response=await fetch(API_URL,{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+"apikey":API_KEY,
+"Authorization":"Bearer "+adminToken
+},
+body:JSON.stringify({
+action:"admin_adjust",
+firebaseUid:firebaseUid,
+amount:amount,
+type:type,
+description:description
+})
+});
+
+const data=await response.json();
+
+if(!response.ok||data.success===false){
+throw new Error(data.message||data.error||JSON.stringify(data));
+}
+
+resultBox.textContent="Request completed.\n\n"+JSON.stringify(data,null,2);
+document.getElementById("balanceForm").reset();
+document.getElementById("type").value="credit";
+
+}catch(error){
+resultBox.textContent="Error: "+error.message;
+}finally{
+submitBtn.disabled=false;
+submitBtn.textContent="CONFIRM BALANCE UPDATE";
+}
+});
 </script>
 </body>
-  </html>
+</html>
