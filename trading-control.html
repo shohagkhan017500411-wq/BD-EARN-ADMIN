@@ -66,8 +66,8 @@ textarea{min-height:75px;resize:vertical}
 <p class="muted">User Deposit / Balance Control · BDT</p>
 
 <form id="balanceForm">
-<label>Firebase UID</label>
-<input id="firebaseUid" required placeholder="Enter user's Firebase UID">
+<label>User 7-Digit UID</label>
+<input id="publicUid" required inputmode="numeric" pattern="[0-9]{7}" maxlength="7" placeholder="Enter user's 7-digit Profile UID">
 
 <label>Deposit Amount (BDT)</label>
 <input id="amount" type="number" min="0.01" max="1000000" step="0.01" required placeholder="৳ Enter Amount">
