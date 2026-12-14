@@ -466,7 +466,8 @@ async function adminLogin(response){
       credential:response.credential
     });
 
-    token = result.token;
+    token = result.token; 
+    sessionStorage.setItem("bdEarnAdminToken", token);
     showDashboard("admin","BD EARN ADMIN");
     message("Admin Login সফল হয়েছে");
   }catch(error){
