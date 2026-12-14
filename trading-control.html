@@ -125,9 +125,9 @@ const adminToken=sessionStorage.getItem("bdEarnAdminToken");
 const resultBox=document.getElementById("result");
 const submitBtn=document.getElementById("submitBtn");
 
-if(!adminToken){
-resultBox.textContent="Admin session not found. Please sign in again as Admin.";
-return;
+if(!/^[0-9]{7}$/.test(publicUid)||!Number.isFinite(amount)||amount<=0||amount>1000000||!description){
+  resultBox.textContent="সঠিক ৭ সংখ্যার UID, Amount এবং Description দিন।";
+  return;
 }
 
 const publicUid=document.getElementById("publicUid").value.trim();
