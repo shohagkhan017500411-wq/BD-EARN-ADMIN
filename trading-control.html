@@ -135,9 +135,7 @@ const amount=Number(document.getElementById("amount").value);
 const type=document.getElementById("type").value;
 const description=document.getElementById("description").value.trim();
 
-if(!firebaseUid||!Number.isFinite(amount)||amount<=0||amount>1000000||!description){
-resultBox.textContent="Please enter valid information.";
-return;
+  if(!/^[0-9]{7}$/.test(publicUid)||!Number.isFinite(amount)||amount<=0||amount>1000000||!description){
 }
 
 const actionName=type==="credit"?"Add":"Deduct";
