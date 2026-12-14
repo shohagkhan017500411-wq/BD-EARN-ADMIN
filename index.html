@@ -641,7 +641,8 @@ async function logout(){
     );
   }catch(e){}
 
-  token = "";
+  token = "";  
+  sessionStorage.removeItem("bdEarnAdminToken");
   currentRole = "";
 
   document.getElementById("dashboard").classList.add("hidden");
