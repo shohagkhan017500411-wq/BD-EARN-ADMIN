@@ -117,67 +117,76 @@ document.getElementById("infoTitle").textContent=name;
 document.getElementById("infoBox").hidden=false;
 document.getElementById("infoBox").scrollIntoView({behavior:"smooth"});
 }
-
+e.preventDefault()
 document.getElementById("balanceForm").addEventListener("submit",async function(e){
-e.preventDefault();
+  e.preventDefault();
 
-const adminToken=sessionStorage.getItem("bdEarnAdminToken");
-const resultBox=document.getElementById("result");
-const submitBtn=document.getElementById("submitBtn");
+  const resultBox=document.getElementById("result");
+  const submitBtn=document.getElementById("submitBtn");
+  const adminToken=sessionStorage.getItem("bdEarnAdminToken");
 
-if(!/^[0-9]{7}$/.test(publicUid)||!Number.isFinite(amount)||amount<=0||amount>1000000||!description){
-  resultBox.textContent="সঠিক ৭ সংখ্যার UID, Amount এবং Description দিন।";
-  return;
-}
+  if(!adminToken){
+    resultBox.textContent="Admin session not found. Please sign in again.";
+    return;
+  }
 
-const publicUid=document.getElementById("publicUid").value.trim();
-const amount=Number(document.getElementById("amount").value);
-const type=document.getElementById("type").value;
-const description=document.getElementById("description").value.trim();
+  const publicUid=document.getElementById("publicUid").value.trim();
+  const amount=Number(document.getElementById("amount").value);
+  const type=document.getElementById("type").value;
+  const description=document.getElementById("description").value.trim();
 
   if(!/^[0-9]{7}$/.test(publicUid)||!Number.isFinite(amount)||amount<=0||amount>1000000||!description){
-}
+    resultBox.textContent="সঠিক ৭ সংখ্যার UID, Amount এবং Description দিন।";
+    return;
+  }
 
-const actionName=type==="credit"?"Add":"Deduct";
-if(!confirm(actionName+" ৳"+amount+" for this user?"))return;
+  const actionName=type==="credit"?"Add":"Deduct";
 
-submitBtn.disabled=true;
-submitBtn.textContent="PLEASE WAIT...";
-resultBox.textContent="Processing...";
+  if(!confirm(actionName+" ৳"+amount+" for UID "+publicUid+"?")){
+    resultBox.textContent="আপডেট বাতিল করা হয়েছে।";
+    return;
+  }
 
-try{
-const response=await fetch(API_URL,{
-method:"POST",
-headers:{
-"Content-Type":"application/json",
-"apikey":API_KEY,
-"Authorization":"Bearer "+adminToken
-},
-body:JSON.stringify({
-action:"admin_adjust",
-publicUid:publicUid,
-amount:amount,
-type:type,
-description:description
-})
+  submitBtn.disabled=true;
+  submitBtn.textContent="PLEASE WAIT...";
+  resultBox.textContent="Processing...";
+
+  try{
+    const response=await fetch(API_URL,{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "apikey":API_KEY,
+        "Authorization":"Bearer "+adminToken
+      },
+      body:JSON.stringify({
+        action:"admin_adjust",
+        publicUid:publicUid,
+        amount:amount,
+        type:type,
+        description:description
+      })
+    });
+
+    const raw=await response.text();
+    let data={};
+    try{data=raw?JSON.parse(raw):{};}catch(_){data={message:raw};}
+
+    if(!response.ok||data.success===false){
+      throw new Error(data.message||data.error||("HTTP "+response.status));
+    }
+
+    resultBox.textContent="Balance update successful.\n\n"+JSON.stringify(data,null,2);
+    document.getElementById("balanceForm").reset();
+    document.getElementById("type").value="credit";
+
+  }catch(error){
+    resultBox.textContent="Update failed: "+error.message;
+  }finally{
+    submitBtn.disabled=false;
+    submitBtn.textContent="CONFIRM BALANCE UPDATE";
+  }
 });
-
-const data=await response.json();
-
-if(!response.ok||data.success===false){
-throw new Error(data.message||data.error||JSON.stringify(data));
-}
-
-resultBox.textContent="Request completed.\n\n"+JSON.stringify(data,null,2);
-document.getElementById("balanceForm").reset();
-document.getElementById("type").value="credit";
-
-}catch(error){
-resultBox.textContent="Error: "+error.message;
-}finally{
-submitBtn.disabled=false;
-submitBtn.textContent="CONFIRM BALANCE UPDATE";
-}
 });
 </script>
 </body>
