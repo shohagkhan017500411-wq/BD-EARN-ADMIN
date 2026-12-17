@@ -49,20 +49,8 @@ small{color:#aabbd0}
 const API="https://pwmyasuhzqqggafddnwu.supabase.co/functions/v1/meeting-admin";
 const KEY="sb_publishable_ISi7FR-90M69mCiWfAy89Q_HOcxxeyA";
 
-let adminToken=sessionStorage.getItem("bd_admin_token")||"";
-
-function escapeHTML(value){
- return String(value??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
-}
-
 function getToken(){
- if(!adminToken){
-  adminToken=prompt("Enter your BD EARN ADMIN login token:")||"";
-  if(adminToken) sessionStorage.setItem("bd_admin_token",adminToken);
- }
- return adminToken;
+ return sessionStorage.getItem("bdEarnAdminToken")||"";
 }
 
 async function api(action,data={}){
