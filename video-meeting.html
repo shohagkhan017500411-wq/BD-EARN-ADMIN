@@ -247,7 +247,10 @@ async function openMeeting(){
   currentCode=result.meeting.meeting_code;
   document.getElementById("codeSection").classList.add("hidden");
   document.getElementById("meetingSection").classList.remove("hidden");
-  status.textContent="";
+  status.textContent=""; 
+  loadMeetingMembers();
+  if(membersTimer) clearInterval(membersTimer);
+  membersTimer=setInterval(loadMeetingMembers,5000);
  }catch(error){
   status.textContent=error.message;
  }
