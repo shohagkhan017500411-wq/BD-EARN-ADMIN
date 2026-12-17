@@ -255,6 +255,9 @@ async function openMeeting(){
   status.textContent=error.message;
  }
 }
+ loadMeetingMembers();
+  if(membersTimer) clearInterval(membersTimer);
+  membersTimer=setInterval(loadMeetingMembers,5000);
 
 async function startCamera(){
  try{
