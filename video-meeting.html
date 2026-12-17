@@ -207,14 +207,6 @@ async function openMeeting(){
  }catch(error){
   status.textContent=error.message;
  }
- }
-
- currentCode=code;
-
- document.getElementById("codeSection").classList.add("hidden");
- document.getElementById("meetingSection").classList.remove("hidden");
-
- document.getElementById("status").textContent="";
 }
 
 async function startCamera(){
