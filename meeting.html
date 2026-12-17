@@ -51,7 +51,16 @@ const KEY="sb_publishable_ISi7FR-90M69mCiWfAy89Q_HOcxxeyA";
 
 function getToken(){
  return sessionStorage.getItem("bdEarnAdminToken")||"";
-}
+} 
+ function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[c]));
+ }
 
 async function api(action,data={}){
  const token=getToken();
