@@ -165,10 +165,54 @@ No members loaded.
 let currentCode="";
 let videoStream=null;
 
-/*
-পরের ধাপে এখানে আসল সদস্যদের
-তথ্য ও রিয়েল-টাইম সংযোগ যুক্ত হবে।
-*/
+let membersTimer=null;
+
+async function loadMeetingMembers(){
+ const token=sessionStorage.getItem("bdEarnAdminToken")||"";
+ if(!currentCode||!token)return;
+
+ try{
+  const response=await fetch(
+   "https://pwmyasuhzqqggafddnwu.supabase.co/functions/v1/meeting-admin",
+   {
+    method:"POST",
+    headers:{
+     "Content-Type":"application/json",
+     "apikey":"sb_publishable_ISi7FR-90M69mCiWfAy89Q_HOcxxeyA",
+     "Authorization":"Bearer "+token
+    },
+    body:JSON.stringify({
+     action:"members_list",
+     meeting_code:currentCode
+    })
+   }
+  );
+
+  const members=await response.json();
+  if(!response.ok)throw new Error(members.error||"Load failed");
+
+  const list=document.getElementById("membersList");
+  document.getElementById("totalMembers").textContent=members.length;
+
+  list.innerHTML="";
+  if(!members.length){
+   list.textContent="No members joined yet.";
+   return;
+  }
+
+  members.forEach(member=>{
+   const item=document.createElement("div");
+   item.style.padding="10px";
+   item.style.margin="8px 0";
+   item.style.background="#26364d";
+   item.style.borderRadius="8px";
+   item.textContent=member.member_name+" · UID: "+member.public_uid;
+   list.appendChild(item);
+  });
+ }catch(error){
+  document.getElementById("membersList").textContent=error.message;
+ }
+}
 
 async function openMeeting(){
  const code=document.getElementById("meetingCode").value.trim().toUpperCase();
