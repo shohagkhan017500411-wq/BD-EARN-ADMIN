@@ -447,6 +447,15 @@ async function request(path,method="GET",data=null){
 
   return result;
 }
+  function openVideoMeeting(){
+  if(currentRole !== "admin"){
+    alert("Only Admin can access Video Meeting");
+    return;
+  }
+
+  sessionStorage.setItem("bdEarnAdminToken", token);
+  window.location.href = "video-meeting.html";
+  }
 function openBalanceCheck(){
   if(currentRole !== "admin"){
     alert("Only Admin can access Balance Check");
