@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BD EARN - Meeting Management</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#fff;font-family:Arial,sans-serif;padding:18px}
+.container{max-width:650px;margin:auto}
+h2{color:#38bdf8}
+.card{background:#172235;padding:18px;border-radius:14px;margin:15px 0}
+input,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:8px;font-size:15px}
+input{background:#26364d;color:white}
+button{background:#0284c7;color:white;font-weight:bold;cursor:pointer}
+button.cancel{background:#dc2626}
+.meeting{background:#26364d;padding:14px;border-radius:10px;margin:12px 0}
+small{color:#aabbd0}
+#status{color:#facc15;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>BD EARN ADMIN</h2>
+<h3>Meeting Management</h3>
+
+<div class="card">
+<h3>Create New Meeting</h3>
+<input id="meetingName" placeholder="Meeting Name">
+<label>Meeting Date</label>
+<input id="meetingDate" type="date">
+<label>Start Time</label>
+<input id="startTime" type="time">
+<label>End Time</label>
+<input id="endTime" type="time">
+<button onclick="createMeeting()">CREATE MEETING</button>
+<p id="status"></p>
+</div>
+
+<div class="card">
+<h3>Meeting List</h3>
+<button onclick="loadMeetings()">REFRESH MEETINGS</button>
+<div id="meetingList">Loading...</div>
+</div>
+</div>
+
+<script>
+const API="https://pwmyasuhzqqggafddnwu.supabase.co/functions/v1/meeting-admin";
+const KEY="sb_publishable_ISi7FR-90M69mCiWfAy89Q_HOcxxeyA";
+
+let adminToken=sessionStorage.getItem("bd_admin_token")||"";
+
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function getToken(){
+ if(!adminToken){
+  adminToken=prompt("Enter your BD EARN ADMIN login token:")||"";
+  if(adminToken) sessionStorage.setItem("bd_admin_token",adminToken);
+ }
+ return adminToken;
+}
+
+async function api(action,data={}){
+ const token=getToken();
+ if(!token) throw new Error("Admin token required");
+
+ const response=await fetch(API,{
+  method:"POST",
+  headers:{
+   "Content-Type":"application/json",
+   "apikey":KEY,
+   "Authorization":"Bearer "+token
+  },
+  body:JSON.stringify({action,...data})
+ });
+
+ const result=await response.json();
+ if(!response.ok) throw new Error(result.error||result.message||"Request failed");
+ return result;
+}
+
+async function createMeeting(){
+ const name=document.getElementById("meetingName").value.trim();
+ const date=document.getElementById("meetingDate").value;
+ const start=document.getElementById("startTime").value;
+ const end=document.getElementById("endTime").value;
+ const status=document.getElementById("status");
+
+ if(!name||!date||!start||!end){
+  status.textContent="Please fill in all fields.";
+  return;
+ }
+
+ const startsAt=new Date(date+"T"+start+":00+06:00");
+ const endsAt=new Date(date+"T"+end+":00+06:00");
+
+ if(isNaN(startsAt)||isNaN(endsAt)||endsAt<=startsAt){
+  status.textContent="End time must be after start time.";
+  return;
+ }
+
+ if(endsAt<=new Date()){
+  status.textContent="Meeting time must be in the future.";
+  return;
+ }
+
+ status.textContent="Creating meeting...";
+
+ try{
+  const result=await api("create",{
+   meeting_name:name,
+   starts_at:startsAt.toISOString(),
+   ends_at:endsAt.toISOString()
+  });
+
+  const meeting=result.meeting||result.data||result;
+  status.textContent="Meeting created!\nMeeting Code: "+(meeting.meeting_code||"Check meeting list");
+  document.getElementById("meetingName").value="";
+  await loadMeetings();
+ }catch(error){
+  status.textContent="Error: "+error.message;
+ }
+}
+
+async function loadMeetings(){
+ const list=document.getElementById("meetingList");
+ list.textContent="Loading...";
+
+ try{
+  const result=await api("list");
+  const meetings=Array.isArray(result)?result:(result.meetings||result.data||[]);
+
+  if(!meetings.length){
+   list.textContent="No meetings found.";
+   return;
+  }
+
+  list.innerHTML=meetings.map(m=>{
+   const start=new Date(m.starts_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"});
+   const end=new Date(m.ends_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"});
+   return `
+   <div class="meeting">
+    <h3>${escapeHTML(m.meeting_name)}</h3>
+    <p>Code: <b>${escapeHTML(m.meeting_code)}</b></p>
+    <small>Start: ${escapeHTML(start)}</small><br>
+    <small>End: ${escapeHTML(end)}</small><br>
+    <p>Status: ${m.is_active?"Active":"Cancelled"}</p>
+    ${m.is_active?`<button class="cancel" onclick="cancelMeeting('${escapeHTML(m.id)}')">CANCEL MEETING</button>`:""}
+   </div>`;
+  }).join("");
+ }catch(error){
+  list.textContent="Error: "+error.message;
+ }
+}
+
+async function cancelMeeting(id){
+ if(!confirm("Are you sure you want to cancel this meeting?")) return;
+
+ try{
+  await api("set_active",{id,is_active:false});
+  alert("Meeting cancelled.");
+  loadMeetings();
+ }catch(error){
+  alert("Error: "+error.message);
+ }
+}
+
+loadMeetings();
+</script>
+</body>
+</html>
