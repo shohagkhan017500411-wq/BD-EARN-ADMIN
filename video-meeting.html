@@ -170,12 +170,43 @@ let videoStream=null;
 তথ্য ও রিয়েল-টাইম সংযোগ যুক্ত হবে।
 */
 
-function openMeeting(){
- const code=document.getElementById("meetingCode").value.trim();
+async function openMeeting(){
+ const code=document.getElementById("meetingCode").value.trim().toUpperCase();
+ const status=document.getElementById("status");
+ const token=sessionStorage.getItem("bdEarnAdminToken")||"";
 
  if(!code){
-  alert("Please enter meeting code");
+  status.textContent="Please enter meeting code";
   return;
+ }
+ if(!token){
+  status.textContent="Admin login required. Open from Admin Panel.";
+  return;
+ }
+
+ status.textContent="Checking meeting code...";
+ try{
+  const response=await fetch("https://pwmyasuhzqqggafddnwu.supabase.co/functions/v1/meeting-admin",{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "apikey":"sb_publishable_ISi7FR-90M69mCiWfAy89Q_HOcxxeyA",
+    "Authorization":"Bearer "+token
+   },
+   body:JSON.stringify({action:"verify_code",meeting_code:code})
+  });
+  const result=await response.json();
+  if(!response.ok||result.valid!==true){
+   throw new Error(result.error||"Meeting code is invalid");
+  }
+
+  currentCode=result.meeting.meeting_code;
+  document.getElementById("codeSection").classList.add("hidden");
+  document.getElementById("meetingSection").classList.remove("hidden");
+  status.textContent="";
+ }catch(error){
+  status.textContent=error.message;
+ }
  }
 
  currentCode=code;
