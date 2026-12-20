@@ -1,14 +1,13 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD EARN ADMIN - Video Meeting</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://meet.jit.si/external_api.js"></script>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1220;color:white;font-family:Arial,sans-serif;padding:15px}
@@ -28,10 +27,8 @@ video{width:100%;height:100%;object-fit:contain}
 .hidden{display:none}
 </style>
 </head>
-
 <body>
 <div class="container">
-
 <h2>BD EARN ADMIN</h2>
 <h3>Video Meeting Management</h3>
 
@@ -43,32 +40,22 @@ video{width:100%;height:100%;object-fit:contain}
 </div>
 
 <div id="meetingSection" class="hidden">
-
 <div class="card">
 <h3>Admin Video</h3>
-
 <div id="adminLiveMeeting"></div>
 
 <div class="option">
 <button onclick="startCamera()">📹 LIVE VIDEO CAMERA</button>
 <button onclick="startScreenShare()">🖥 SCREEN SHARE</button>
 <button onclick="document.getElementById('videoFile').click()">⬆ UPLOAD VIDEO</button>
-
-<input type="file" id="videoFile"
-accept="video/*"
-style="display:none"
-onchange="uploadVideo(event)">
+<input type="file" id="videoFile" accept="video/*" style="display:none" onchange="uploadVideo(event)">
 </div>
 
 <div class="video">
 <video id="meetingVideo" controls playsinline></video>
 </div>
-
 <p id="videoStatus">Waiting for video source...</p>
-
-<button onclick="stopSharedVideo()" style="background:#dc2626">
-STOP VIDEO
-</button>
+<button onclick="stopSharedVideo()" style="background:#dc2626">STOP VIDEO</button>
 </div>
 
 <div class="card">
@@ -83,7 +70,6 @@ STOP VIDEO
 <input id="chatInput" placeholder="Write a message...">
 <button onclick="sendMessage()">SEND MESSAGE</button>
 </div>
-
 </div>
 </div>
 
@@ -94,80 +80,58 @@ let membersTimer=null;
 let adminApi=null;
 let adminCameraOn=false;
 let adminScreenOn=false;
+let adminRoomReady=false;
 
 const SUPABASE_URL="https://pwmyasuhzqqggafddnwu.supabase.co";
 const SUPABASE_KEY="sb_publishable_ISi7FR-90M69mCiWfAy89Q_HOcxxeyA";
 
-const storageClient=window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_KEY
-);
+const storageClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 async function adminVideoAction(action,extra={}){
 const token=sessionStorage.getItem("bdEarnAdminToken")||"";
-
 if(!token)throw new Error("Admin login required");
 
-const response=await fetch(
-SUPABASE_URL+"/functions/v1/meeting-admin",
-{
+const response=await fetch(SUPABASE_URL+"/functions/v1/meeting-admin",{
 method:"POST",
 headers:{
 "Content-Type":"application/json",
 "apikey":SUPABASE_KEY,
 "Authorization":"Bearer "+token
 },
-body:JSON.stringify({
-action,
-meeting_code:currentCode,
-...extra
-})
+body:JSON.stringify({action,meeting_code:currentCode,...extra})
 });
 
 const result=await response.json();
-
 if(!response.ok)throw new Error(result.error||"Request failed");
-
 return result;
 }
 
 function meetingVideoUrl(path){
-return SUPABASE_URL+
-"/storage/v1/object/public/meeting-videos/"+
+return SUPABASE_URL+"/storage/v1/object/public/meeting-videos/"+
 path.split("/").map(encodeURIComponent).join("/");
 }
 
-/* LOAD MEMBERS */
-
+/* MEMBERS */
 async function loadMeetingMembers(){
 const token=sessionStorage.getItem("bdEarnAdminToken")||"";
-
 if(!currentCode||!token)return;
 
 try{
-const response=await fetch(
-SUPABASE_URL+"/functions/v1/meeting-admin",
-{
+const response=await fetch(SUPABASE_URL+"/functions/v1/meeting-admin",{
 method:"POST",
 headers:{
 "Content-Type":"application/json",
 "apikey":SUPABASE_KEY,
 "Authorization":"Bearer "+token
 },
-body:JSON.stringify({
-action:"members_list",
-meeting_code:currentCode
-})
+body:JSON.stringify({action:"members_list",meeting_code:currentCode})
 });
 
 const members=await response.json();
-
 if(!response.ok)throw new Error(members.error||"Load failed");
 
 const list=document.getElementById("membersList");
-
 document.getElementById("totalMembers").textContent=members.length;
-
 list.innerHTML="";
 
 if(!members.length){
@@ -177,87 +141,52 @@ return;
 
 members.forEach(member=>{
 const item=document.createElement("div");
-
-item.style.padding="10px";
-item.style.margin="8px 0";
-item.style.background="#26364d";
-item.style.borderRadius="8px";
-
-item.textContent=
-member.member_name+" · UID: "+member.public_uid;
-
+item.style.cssText="padding:10px;margin:8px 0;background:#26364d;border-radius:8px";
+item.textContent=member.member_name+" · UID: "+member.public_uid;
 list.appendChild(item);
 });
-
 }catch(error){
 document.getElementById("membersList").textContent=error.message;
 }
 }
 
 /* OPEN MEETING */
-
 async function openMeeting(){
-
 const code=document.getElementById("meetingCode").value.trim().toUpperCase();
-
 const status=document.getElementById("status");
-
 const token=sessionStorage.getItem("bdEarnAdminToken")||"";
 
-if(!code){
-status.textContent="Please enter meeting code";
-return;
-}
-
-if(!token){
-status.textContent="Admin login required. Open from Admin Panel.";
-return;
-}
+if(!code){status.textContent="Please enter meeting code";return;}
+if(!token){status.textContent="Admin login required. Open from Admin Panel.";return;}
 
 status.textContent="Checking meeting code...";
 
 try{
-
-const response=await fetch(
-SUPABASE_URL+"/functions/v1/meeting-admin",
-{
+const response=await fetch(SUPABASE_URL+"/functions/v1/meeting-admin",{
 method:"POST",
 headers:{
 "Content-Type":"application/json",
 "apikey":SUPABASE_KEY,
 "Authorization":"Bearer "+token
 },
-body:JSON.stringify({
-action:"verify_code",
-meeting_code:code
-})
+body:JSON.stringify({action:"verify_code",meeting_code:code})
 });
 
 const result=await response.json();
-
-if(!response.ok||result.valid!==true){
-throw new Error(result.error||"Meeting code is invalid");
-}
+if(!response.ok||result.valid!==true)throw new Error(result.error||"Meeting code is invalid");
 
 currentCode=result.meeting.meeting_code;
 currentRoom=result.meeting.room_name;
-
-if(!currentRoom){
-throw new Error("Meeting room name is missing.");
-}
+if(!currentRoom)throw new Error("Meeting room name is missing.");
 
 document.getElementById("codeSection").classList.add("hidden");
-
 document.getElementById("meetingSection").classList.remove("hidden");
-
 status.textContent="";
 
 startAdminBroadcastRoom();
-
 loadMeetingMembers();
 
 if(membersTimer)clearInterval(membersTimer);
-
 membersTimer=setInterval(loadMeetingMembers,5000);
 
 }catch(error){
@@ -265,13 +194,10 @@ status.textContent=error.message;
 }
 }
 
-/* ADMIN LIVE VIDEO ROOM */
-
+/* ADMIN LIVE ROOM */
 function startAdminBroadcastRoom(){
-
 if(!currentRoom||typeof JitsiMeetExternalAPI==="undefined"){
-document.getElementById("videoStatus").textContent=
-"Video meeting service unavailable.";
+document.getElementById("videoStatus").textContent="Video meeting service unavailable.";
 return;
 }
 
@@ -279,6 +205,10 @@ if(adminApi){
 try{adminApi.dispose();}catch(e){}
 adminApi=null;
 }
+
+adminRoomReady=false;
+adminCameraOn=false;
+adminScreenOn=false;
 
 document.getElementById("adminLiveMeeting").innerHTML="";
 
@@ -288,22 +218,14 @@ parentNode:document.getElementById("adminLiveMeeting"),
 width:"100%",
 height:"100%",
 userInfo:{displayName:"BD EARN ADMIN"},
-
 configOverwrite:{
 prejoinPageEnabled:false,
 startWithAudioMuted:true,
 startWithVideoMuted:true,
 disableDeepLinking:true
 },
-
 interfaceConfigOverwrite:{
-TOOLBAR_BUTTONS:[
-"camera",
-"desktop",
-"microphone",
-"hangup",
-"fullscreen"
-],
+TOOLBAR_BUTTONS:["camera","desktop","microphone","hangup","fullscreen"],
 SHOW_JITSI_WATERMARK:false,
 SHOW_BRAND_WATERMARK:false,
 MOBILE_APP_PROMO:false
@@ -311,226 +233,156 @@ MOBILE_APP_PROMO:false
 });
 
 adminApi.addEventListener("videoConferenceJoined",()=>{
+adminRoomReady=true;
 document.getElementById("videoStatus").textContent=
 "Admin connected. You can now share camera or screen.";
 });
 
+adminApi.addEventListener("videoConferenceLeft",()=>{
+adminRoomReady=false;
+adminCameraOn=false;
+adminScreenOn=false;
+document.getElementById("videoStatus").textContent="Admin disconnected from live meeting.";
+});
 }
 
 /* CAMERA */
-
 function startCamera(){
-
-if(!adminApi){
-alert("Meeting is not ready.");
+if(!adminApi||!adminRoomReady){
+alert("Please wait until the admin joins the meeting room.");
 return;
 }
 
 try{
-
 if(adminScreenOn){
 adminApi.executeCommand("toggleShareScreen");
 adminScreenOn=false;
 }
-
 if(!adminCameraOn){
 adminApi.executeCommand("toggleVideo");
 adminCameraOn=true;
 }
-
-document.getElementById("videoStatus").textContent=
-"Live camera is being shared with members.";
-
+document.getElementById("videoStatus").textContent="Live camera is being shared with members.";
 }catch(error){
 alert("Camera error: "+error.message);
 }
 }
 
 /* SCREEN SHARE */
-
 function startScreenShare(){
-
-if(!adminApi){
-alert("Meeting is not ready.");
+if(!adminApi||!adminRoomReady){
+alert("Please wait until the admin joins the meeting room.");
 return;
 }
 
 try{
-
 if(adminCameraOn){
 adminApi.executeCommand("toggleVideo");
 adminCameraOn=false;
 }
-
 if(!adminScreenOn){
 adminApi.executeCommand("toggleShareScreen");
 adminScreenOn=true;
 }
-
-document.getElementById("videoStatus").textContent=
-"Screen is being shared with members.";
-
+document.getElementById("videoStatus").textContent="Screen is being shared with members.";
 }catch(error){
 alert("Screen share error: "+error.message);
 }
 }
 
 /* STOP LIVE SOURCES */
-
 function stopLiveSources(){
-
 if(adminApi){
-
 try{
-if(adminCameraOn){
-adminApi.executeCommand("toggleVideo");
-}
+if(adminCameraOn)adminApi.executeCommand("toggleVideo");
 }catch(e){}
-
 try{
-if(adminScreenOn){
-adminApi.executeCommand("toggleShareScreen");
-}
+if(adminScreenOn)adminApi.executeCommand("toggleShareScreen");
 }catch(e){}
-
 }
-
 adminCameraOn=false;
 adminScreenOn=false;
 }
 
 /* UPLOAD VIDEO */
-
 async function uploadVideo(event){
-
 const file=event.target.files[0];
-
 if(!file)return;
 
 const status=document.getElementById("videoStatus");
-
 const video=document.getElementById("meetingVideo");
 
 try{
-
 if(!currentCode)throw new Error("Open a meeting first.");
 
-const allowed=[
-"video/mp4",
-"video/webm",
-"video/ogg",
-"video/quicktime"
-];
-
-if(!allowed.includes(file.type)){
-throw new Error("Choose MP4, WEBM, OGG or MOV video.");
-}
-
-if(file.size>50*1024*1024){
-throw new Error("Video must be 50 MB or smaller.");
-}
+const allowed=["video/mp4","video/webm","video/ogg","video/quicktime"];
+if(!allowed.includes(file.type))throw new Error("Choose MP4, WEBM, OGG or MOV video.");
+if(file.size>50*1024*1024)throw new Error("Video must be 50 MB or smaller.");
 
 stopLiveSources();
-
 status.textContent="Preparing upload...";
 
-const signed=await adminVideoAction(
-"create_video_upload",
-{
+const signed=await adminVideoAction("create_video_upload",{
 content_type:file.type,
 file_size:file.size
-}
-);
+});
 
 status.textContent="Uploading video...";
 
-const {error}=await storageClient.storage
-.from("meeting-videos")
-.uploadToSignedUrl(
-signed.path,
-signed.token,
-file,
-{contentType:file.type}
+const {error}=await storageClient.storage.from("meeting-videos").uploadToSignedUrl(
+signed.path,signed.token,file,{contentType:file.type}
 );
-
 if(error)throw error;
 
-await adminVideoAction("set_video",{
-video_path:signed.path
-});
+await adminVideoAction("set_video",{video_path:signed.path});
 
 video.srcObject=null;
 video.src=meetingVideoUrl(signed.path);
 video.controls=true;
 video.load();
 
-status.textContent=
-"Video uploaded successfully. Members can now watch.";
+status.textContent="Video uploaded successfully. Members can now watch.";
 
 }catch(error){
-
 status.textContent="Upload failed: "+error.message;
-
 alert(error.message);
-
 }finally{
-
 event.target.value="";
-
 }
 }
 
-/* STOP VIDEO */
-
+/* STOP ALL SOURCES */
 async function stopSharedVideo(){
-
 try{
-
 await adminVideoAction("clear_video");
-
 stopLiveSources();
 
 const video=document.getElementById("meetingVideo");
-
 video.pause();
 video.srcObject=null;
 video.removeAttribute("src");
 video.load();
 
-document.getElementById("videoStatus").textContent=
-"Video stopped for all members.";
-
+document.getElementById("videoStatus").textContent="Video stopped for all members.";
 }catch(error){
-
 alert("Could not stop video: "+error.message);
-
 }
 }
 
 /* ADMIN CHAT */
-
 function sendMessage(){
-
 const input=document.getElementById("chatInput");
-
 const message=input.value.trim();
-
 if(!message)return;
 
 const box=document.getElementById("chatMessages");
-
 const div=document.createElement("div");
-
 div.className="message";
-
 div.textContent="Admin: "+message;
-
 box.appendChild(div);
 
 input.value="";
-
 box.scrollTop=box.scrollHeight;
-
 }
 </script>
 </body>
